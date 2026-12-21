@@ -1,0 +1,31 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Demo scripts parse
+        run: for f in app.js profiles.js features.js data.js runs.js; do node --check "$f"; done
+      - name: Results are complete and the demo data matches them
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          runs = sorted(pathlib.Path("runs").glob("*-test?.json"))
+          assert len(runs) == 25, f"{len(runs)} runs, expected 25"
+          for r in runs:
+              assert r.with_suffix(".npy").exists(), f"missing predictions for {r.stem}"
+          kappa = {r.stem: json.loads(r.read_text())["kappa_test"] for r in runs}
+          text = pathlib.Path("runs.js").read_text()
+          data = json.loads(text.removeprefix("const RUNS=").removesuffix(";"))
+          for m, name in enumerate(data["models"]):
+              for t in range(5):
+                  assert abs(data["runs"][m][t]["kappa"] - kappa[f"{name}-test{t + 1}"]) < 1e-12, (name, t + 1)
+          print("25 runs, runs.js in step")
+          PY

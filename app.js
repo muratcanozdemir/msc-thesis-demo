@@ -5,6 +5,7 @@ const AREA = [770, 1538, 2307, 3076, 3846, 4615, 5384, 6153, 6923, 7692, 8461, 9
 const MOMENT = [0.2, 0.3, 0.4, 0.5];
 const TESTS = ["spectrum", "9×9 patch, 4 PCs", "area profiles", "area + moment", "+ spectrum"];
 let cube, pcs, gt, train, rgb, trees, pixel = 300 * w + 170, view = "rgb", show = "map", sel = [2, 4], maps = [];
+let runMaps = [], trainMask, show2 = "map", sel2 = [2, 4];
 
 async function pixels(uri) {
   const img = new Image(); img.src = uri; await img.decode();
@@ -96,6 +97,23 @@ function drawMap() {
     NAMES.slice(1).map((n, i) => `<tr><td>${n}</td><td>${total[i + 1]}</td><td>${(100 * hit[i + 1] / total[i + 1]).toFixed(1)}%</td></tr>`).join("");
 }
 
+// the networks retrained for this demo: kappa and accuracy are counted on test pixels only
+function drawRun() {
+  const [m, t] = sel2, info = RUNS.runs[m][t], a = runMaps[m][t];
+  paint("map2", p => show2 === "gt" ? pal[gt[p]] : show2 === "map" ? pal[a[p]]
+    : !gt[p] ? [0, 0, 0] : trainMask[p] ? [40, 90, 170] : a[p] === gt[p] ? [70, 80, 90] : [255, 70, 70]);
+  document.querySelectorAll("#grid2 td[data-m]").forEach(d => d.classList.toggle("on", +d.dataset.m === m && +d.dataset.t === t));
+  $("chosen2").innerHTML = `<b>${RUNS.models[m]}, test ${t + 1}</b> · kappa ${info.kappa.toFixed(4)} · overall accuracy ${(100 * info.oa).toFixed(1)}% (test pixels)` +
+    ` · kappa on all labelled pixels ${info.kappa_all.toFixed(4)} · ${info.minutes.toFixed(0)} min to train` +
+    (info.classes < 4 ? `<br><span class="dim">This network never learned: it names only ${info.classes} of the nine covers.</span>` : "");
+}
+
+function table2() {
+  const mean = v => v.reduce((x, y) => x + y.kappa, 0) / v.length;
+  $("grid2").innerHTML = "<tr><th>Classifier</th>" + TESTS.map((n, i) => `<th>Test ${i + 1}<br><small>${n}</small></th>`).join("") + "<th>Mean</th></tr>" +
+    RUNS.models.map((n, m) => `<tr><td>${n}</td>` + RUNS.runs[m].map((v, t) => `<td data-m="${m}" data-t="${t}" tabindex="0"${v.classes < 4 ? ' class="dim"' : ""}>${v.kappa.toFixed(4)}</td>`).join("") + `<td>${mean(RUNS.runs[m]).toFixed(4)}</td></tr>`).join("");
+}
+
 function table() {
   const extra = { "Softmax": [.5635, .6174, .7022, .8209, .8361], "CNN + forest": [.5761, .6117, .8535, .8514, .7962] };
   const rows = DATA.models.map((n, m) => `<tr><td>${n}</td>` + DATA.maps[m].map((v, t) => `<td data-m="${m}" data-t="${t}" tabindex="0">${v.paper.toFixed(4)}</td>`).join("") + "</tr>");
@@ -115,10 +133,12 @@ async function main() {
   rgb = await pixels(DATA.rgb); gt = channel(await pixels(DATA.gt)); train = await pixels(DATA.train);
   pcs = await Promise.all(DATA.pcs.map(async u => channel(await pixels(u))));
   maps = await Promise.all(DATA.maps.map(row => Promise.all(row.map(async v => channel(await pixels(v.img))))));
+  runMaps = await Promise.all(RUNS.runs.map(row => Promise.all(row.map(async v => channel(await pixels(v.img))))));
+  trainMask = channel(await pixels(RUNS.train));
   trees = pcs.map(f => [maxTree(f, w, h), maxTree(f.map(v => 255 - v), w, h)]);
   $("pc").innerHTML = DATA.explained.map((v, i) => `<option value="${i}">PC ${i + 1} (${(100 * v).toFixed(1)}% of variance)</option>`).join("");
   $("legend").innerHTML = NAMES.slice(1).map((n, i) => `<span><i style="background:rgb(${pal[i + 1]})"></i>${n}</span>`).join("");
-  table(); drawScene(); drawPixel(); drawFilter(); drawMap();
+  table(); table2(); drawScene(); drawPixel(); drawFilter(); drawMap(); drawRun();
   $("status").textContent = "";
 
   $("scene").onclick = e => { pixel = at(e, $("scene")); drawScene(); drawPixel(); drawFilter(); };
@@ -128,6 +148,15 @@ async function main() {
   $("grid").onclick = $("grid").onkeydown = e => {
     const d = e.target.closest("td[data-m]");
     if (d && (e.type === "click" || e.key === "Enter")) { sel = [+d.dataset.m, +d.dataset.t]; drawMap(); }
+  };
+  document.querySelectorAll("[data-show2]").forEach(b => b.onclick = () => { show2 = b.dataset.show2; press("show2", show2); drawRun(); });
+  $("grid2").onclick = $("grid2").onkeydown = e => {
+    const d = e.target.closest("td[data-m]");
+    if (d && (e.type === "click" || e.key === "Enter")) { sel2 = [+d.dataset.m, +d.dataset.t]; drawRun(); }
+  };
+  $("map2").onmousemove = e => {
+    const p = at(e, $("map2")), a = runMaps[sel2[0]][sel2[1]];
+    $("readout2").textContent = gt[p] ? `Truth: ${NAMES[gt[p]]} · predicted: ${NAMES[a[p]]}${a[p] === gt[p] ? "" : " ✗"}${trainMask[p] ? " · training pixel" : ""}` : "Unlabelled pixel";
   };
   $("map").onmousemove = e => {
     const p = at(e, $("map")), a = maps[sel[0]][sel[1]];

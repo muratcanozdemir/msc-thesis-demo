@@ -1,0 +1,1 @@
+{"model": "AlexNet", "test": 1, "seed": 0, "iterations": 5000, "train_pixels": 3109, "kappa_test": 0.7792138532665333, "oa_test": 0.8310686464819623, "kappa_all": 0.7958579387187901, "seconds": 1190}

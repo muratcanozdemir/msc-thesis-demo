@@ -1,0 +1,1 @@
+{"model": "patches", "test": 2, "seed": 0, "iterations": 5000, "train_pixels": 3109, "kappa_test": 0.7921576141273193, "oa_test": 0.8442786195073991, "kappa_all": 0.8113038245907278, "seconds": 627}
