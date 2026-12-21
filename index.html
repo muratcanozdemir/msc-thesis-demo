@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deeply learned attribute profiles</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#16202c;--dim:#5d6b7a;--line:#d8dde4;--accent:#0b6e8f}
+@media(prefers-color-scheme:dark){:root{--bg:#11161d;--card:#18202a;--ink:#e6ebf1;--dim:#93a1b0;--line:#2b3644;--accent:#54bcd9;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;padding:24px}
+main,header,footer{max-width:1180px;margin:0 auto}
+h1{margin:0;font:600 28px/1.2 Georgia,serif}h2{font:600 20px Georgia,serif;margin:0 0 6px}
+p{max-width:75ch;margin:6px 0}.dim{color:var(--dim)}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin:18px 0}
+.row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.grow{flex:1;min-width:300px}
+canvas{display:block;max-width:100%}
+canvas.scene{image-rendering:pixelated;cursor:crosshair;border:1px solid var(--line)}
+button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:5px;padding:4px 10px;cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--card)}
+.bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;align-items:center}
+input[type=range]{width:260px;accent-color:var(--accent)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:4px 9px;text-align:right}th:first-child,td:first-child{text-align:left}
+td[data-m]{cursor:pointer}td[data-m]:hover{outline:1px solid var(--accent)}td.on{background:var(--accent);color:var(--card)}
+.legend span{display:inline-block;margin-right:12px;white-space:nowrap}.legend i{display:inline-block;width:11px;height:11px;margin-right:4px}
+figure{margin:0}figcaption{font-size:13px;color:var(--dim)}
+.zoom{width:250px;height:250px;image-rendering:pixelated;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+<h1>Deeply learned attribute profiles for hyperspectral pixel classification</h1>
+<p class="dim">Murat Can Özdemir · MSc thesis, Sabanci University, August 2016 · supervisors Erchan Aptoula and Berrin Yanıkoğlu</p>
+<p>Pavia University, 610 × 340 pixels of 1.3 m, 103 bands, nine covers. Pick a pixel, watch the attribute filters work, then compare the maps from the thesis.</p>
+<p id="status" class="dim">Loading the scene…</p>
+</header>
+<main>
+<section>
+<h2>1. What the network sees at one pixel</h2>
+<p class="dim">Click the scene. Every curve and number here is computed in your browser from that pixel.</p>
+<div class="row">
+<figure><canvas id="scene" class="scene" width="340" height="610"></canvas>
+<div class="bar"><button data-view="rgb" aria-pressed="true">Colour</button><button data-view="gt">Ground truth</button><button data-view="train">Training pixels (Fig. 3.2)</button></div></figure>
+<div class="grow">
+<p id="where"></p>
+<figure><canvas id="spectrum" width="720" height="170"></canvas><figcaption>Spectral signature, 103 bands (test 1)</figcaption></figure>
+<figure><canvas id="area" width="720" height="190"></canvas><figcaption>Area profile: 4 principal components × (14 thickenings, original, 14 thinnings) = 116 values (test 3)</figcaption></figure>
+<figure><canvas id="moment" width="720" height="150"></canvas><figcaption>Moment profile: 4 components × (4 thickenings, 4 thinnings) = 32 values</figcaption></figure>
+<p class="dim" id="vectors"></p>
+</div></div>
+</section>
+<section>
+<h2>2. Attribute filtering, live</h2>
+<p class="dim">Thinning removes bright connected regions that fail the test; thickening removes dark ones. Click the scene above to move the close-ups. Contrast is stretched for display only.</p>
+<div class="bar">
+<label>Component <select id="pc"></select></label>
+<label>Attribute <select id="attr"><option value="area">Area (pixels)</option><option value="moment">Moment of inertia</option></select></label>
+<label>Threshold <input type="range" id="level" min="0" max="13" value="0"></label> <output id="lambda"></output>
+</div>
+<div class="row">
+<figure><canvas id="thick" class="scene" width="340" height="610"></canvas><figcaption>Thickening</figcaption></figure>
+<figure><canvas id="orig" class="scene" width="340" height="610"></canvas><figcaption>Original component</figcaption></figure>
+<figure><canvas id="thin" class="scene" width="340" height="610"></canvas><figcaption>Thinning</figcaption></figure>
+</div>
+<div class="row" style="margin-top:12px">
+<figure><canvas id="zthick" class="zoom" width="50" height="50"></canvas><figcaption>Thickening, close-up</figcaption></figure>
+<figure><canvas id="zorig" class="zoom" width="50" height="50"></canvas><figcaption>Original, close-up</figcaption></figure>
+<figure><canvas id="zthin" class="zoom" width="50" height="50"></canvas><figcaption>Thinning, close-up</figcaption></figure>
+</div>
+<p class="dim">The 14 area thresholds are rebuilt from the five the thesis prints (770, 3076, 4615, 8461, 10769). The thesis does not list its moment thresholds, so 0.2, 0.3, 0.4 and 0.5 are stand-ins.</p>
+</section>
+<section>
+<h2>3. The 2016 results</h2>
+<p class="dim">The maps are the thesis figures themselves, decoded back into classes. Click a number to show its map. Hover the map to read a pixel. Kappa and accuracy for a map are counted over every labelled pixel, training pixels included.</p>
+<div class="row">
+<figure><canvas id="map" class="scene" width="340" height="610"></canvas>
+<div class="bar"><button data-show="map" aria-pressed="true">Map</button><button data-show="errors">Errors</button><button data-show="gt">Ground truth</button></div></figure>
+<div class="grow">
+<div class="scroll"><table id="grid"></table></div>
+<p class="dim">Kappa as printed in Tables 4.2 and 4.3. Softmax and CNN + forest have no maps in the thesis. Tests 1–5 of the patch row are its own series: all bands, 4 components, area, moment, area and moment.</p>
+<p id="chosen"></p>
+<p id="readout" class="dim">&nbsp;</p>
+<div class="scroll"><table id="classes"></table></div>
+</div></div>
+<p class="legend" id="legend"></p>
+<p class="dim">Training and test pixels come from the same fields and roofs, so 9 × 9 patches of the two overlap. Read the patch and profile scores as within-scene figures, not as what a new scene would give.</p>
+</section>
+</main>
+<script src="data.js"></script><script src="cube.js"></script><script src="profiles.js"></script><script src="app.js"></script>
+</body>
+</html>
