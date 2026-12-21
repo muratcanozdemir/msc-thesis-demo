@@ -1,0 +1,1 @@
+{"model": "GoogLeNet", "test": 1, "seed": 0, "iterations": 5000, "train_pixels": 3109, "kappa_test": 0.0, "oa_test": 0.45743313081402676, "kappa_all": 0.0, "seconds": 885}

@@ -1,0 +1,1 @@
+{"model": "ConfNet", "test": 3, "seed": 0, "iterations": 5000, "train_pixels": 3109, "kappa_test": 0.9539386309590305, "oa_test": 0.9659666725489702, "kappa_all": 0.9582772099650466, "seconds": 35}
