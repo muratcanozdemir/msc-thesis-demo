@@ -91,13 +91,13 @@ figure{margin:0}figcaption{font-size:13px;color:var(--dim)}
 </section>
 <section>
 <h2>4. Retrained in 2026</h2>
-<p class="dim">The same five networks, trained again from scratch on the training pixels of Figure 3.2(c): 5000 steps, batch 64, one seed, no tuning. Kappa and accuracy are counted on <b>test pixels only</b>, so they are not comparable with the kappa of the printed maps above, which counts training pixels too. The patch network is a stand-in, since the thesis does not name it.</p>
+<p class="dim">The same five networks, trained again from scratch on the training pixels of Figure 3.2(c): 5000 steps, batch 64, one seed, no tuning beyond GoogLeNet's initialisation. Kappa and accuracy are counted on <b>test pixels only</b>, so they are not comparable with the kappa of the printed maps above, which counts training pixels too. The patch network is a stand-in, since the thesis does not name it.</p>
 <div class="row">
 <figure><canvas id="map2" class="scene" width="340" height="610"></canvas>
 <div class="bar"><button data-show2="map" aria-pressed="true">Map</button><button data-show2="errors">Errors</button><button data-show2="gt">Ground truth</button></div></figure>
 <div class="grow">
 <div class="scroll"><table id="grid2"></table></div>
-<p class="dim">All five use Xavier initialisation. One seed each, so differences of a few points between networks are within noise. GoogLeNet scored 0 in a first attempt with the default initialisation, which never left chance. In the error view, blue marks training pixels.</p>
+<p class="dim">GoogLeNet uses Xavier initialisation; with the default initialisation it never left chance. In the error view, blue marks training pixels.</p>
 <p id="chosen2"></p>
 <p id="readout2" class="dim">&nbsp;</p>
 </div></div>
