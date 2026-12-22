@@ -90,6 +90,16 @@ def patches(test_number):
 # ---------------------------------------------------------------- the networks
 
 
+def xavier(net):
+    """Xavier initialisation, as in the original GoogLeNet. PyTorch's default shrinks the signal over a deep stack:
+    the first 2026 GoogLeNet runs never left chance loss (about 2.15) and labelled every pixel with one class."""
+    for m in net.modules():
+        if isinstance(m, (nn.Conv1d, nn.Conv2d, nn.Linear)):
+            nn.init.xavier_uniform_(m.weight)
+            nn.init.zeros_(m.bias)
+    return net
+
+
 def conv(i, o, k, **kw):
     return nn.Sequential(nn.Conv1d(i, o, k, **kw), nn.ReLU(), nn.LocalResponseNorm(5, alpha=1e-4, beta=0.75))
 
@@ -140,7 +150,7 @@ class Inception(nn.Module):
 def googlenet(length):
     pool = lambda: nn.MaxPool1d(3, 2, ceil_mode=True)
     lrn = lambda: nn.LocalResponseNorm(5, alpha=1e-4, beta=0.75)
-    return nn.Sequential(
+    net = nn.Sequential(
         nn.Conv1d(1, 64, 7, 2, 3), nn.ReLU(), pool(), lrn(), nn.Conv1d(64, 64, 1), nn.ReLU(),
         nn.Conv1d(64, 192, 3, padding=1), nn.ReLU(), lrn(), pool(),
         Inception(192, 64, 96, 128, 16, 32, 32), Inception(256, 128, 128, 192, 32, 96, 64), pool(),
@@ -149,6 +159,7 @@ def googlenet(length):
         Inception(528, 256, 160, 320, 32, 128, 128), pool(),
         Inception(832, 256, 160, 320, 32, 128, 128), Inception(832, 384, 192, 384, 48, 128, 128),
         nn.AdaptiveAvgPool1d(1), nn.Flatten(), nn.Dropout(0.4), nn.Linear(1024, 9))
+    return xavier(net)
 
 
 def patchnet(channels):
@@ -157,7 +168,8 @@ def patchnet(channels):
                          nn.Linear(128 * 25, 256), nn.ReLU(), nn.Dropout(0.5), nn.Linear(256, 9))
 
 
-NETWORKS = {"ConfNet": confnet, "AlexNet": alexnet, "patches": patchnet, "GoogLeNet": googlenet, "modAlexNet": modalexnet}
+NETWORKS = {"ConfNet": confnet, "AlexNet": lambda n: xavier(alexnet(n)), "patches": lambda n: xavier(patchnet(n)),
+            "GoogLeNet": googlenet, "modAlexNet": lambda n: xavier(modalexnet(n))}  # ConfNet already used Xavier
 LENGTH = {1: 103, 2: 324, 3: 116, 4: 148, 5: 251}
 
 
@@ -195,6 +207,8 @@ def run(name, t, steps, timing=False):
         loss = F.cross_entropy(net(xb), y[i])
         opt.zero_grad()
         loss.backward()
+        if name == "patches":  # with Xavier initialisation this network diverged to NaN at step 2724 of test 1
+            nn.utils.clip_grad_norm_(net.parameters(), 5.0)
         opt.step()
         if not torch.isfinite(loss):
             raise RuntimeError(f"{name} test {t}: loss is {loss.item()} at step {step}")

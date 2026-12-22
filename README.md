@@ -8,13 +8,13 @@ Companion to the MSc thesis *Deeply learned attribute profiles for hyperspectral
 
 | Classifier | Test 1 | Test 2 | Test 3 | Test 4 | Test 5 | Mean |
 |---|---|---|---|---|---|---|
-| AlexNet | 0.7792 | 0.7576 | 0.9080 | 0.8768 | 0.8168 | 0.8277 |
-| GoogLeNet | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
-| modAlexNet | 0.7278 | 0.7869 | 0.9419 | 0.9045 | 0.9140 | 0.8550 |
+| AlexNet | 0.7386 | 0.7950 | 0.8892 | 0.8654 | 0.8012 | 0.8179 |
+| GoogLeNet | 0.6713 | 0.7458 | 0.8031 | 0.8386 | 0.8519 | 0.7821 |
+| modAlexNet | 0.7109 | 0.8095 | 0.9414 | 0.8558 | 0.8565 | 0.8348 |
 | ConfNet | 0.7166 | 0.7820 | 0.9539 | 0.8258 | 0.8897 | 0.8336 |
-| patches | 0.8652 | 0.7922 | 0.9298 | 0.7654 | 0.8369 | 0.8379 |
+| patches | 0.9041 | 0.7835 | 0.9350 | 0.7575 | 0.8295 | 0.8419 |
 
-**GoogLeNet did not train.** Its loss stayed near chance (about 2.15 for nine classes) and all five runs give the same map, with every pixel labelled meadows. The zeros are a failed run, not a result. The patch network is a stand-in, since the thesis does not name it.
+All five networks use Xavier initialisation (ConfNet always did). With PyTorch's default initialisation GoogLeNet never trained: its loss stayed at chance (about 2.15 for nine classes) and every pixel was labelled meadows, so kappa was 0 in all five runs. AlexNet, modAlexNet and the patch network were also trained with the default and came out within the noise of a single seed (mean kappa 0.828, 0.855 and 0.838 before, 0.818, 0.835 and 0.842 now), so the ranking between them should not be read as real. The patch network needed gradient clipping (norm 5) to keep Xavier from diverging to NaN. The patch network is a stand-in, since the thesis does not name it.
 
 ## Rebuilding
 
