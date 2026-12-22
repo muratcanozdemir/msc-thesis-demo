@@ -1,1 +1,1 @@
-{"model": "GoogLeNet", "test": 2, "seed": 0, "iterations": 5000, "train_pixels": 3109, "kappa_test": 0.0, "oa_test": 0.45743313081402676, "kappa_all": 0.0, "seconds": 2368}
+{"model": "GoogLeNet", "test": 2, "seed": 0, "iterations": 5000, "train_pixels": 3109, "kappa_test": 0.7458412503221908, "oa_test": 0.8093125267854892, "kappa_all": 0.769206772658891, "seconds": 3053}
