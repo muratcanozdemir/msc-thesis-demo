@@ -97,7 +97,7 @@ figure{margin:0}figcaption{font-size:13px;color:var(--dim)}
 <div class="bar"><button data-show2="map" aria-pressed="true">Map</button><button data-show2="errors">Errors</button><button data-show2="gt">Ground truth</button></div></figure>
 <div class="grow">
 <div class="scroll"><table id="grid2"></table></div>
-<p class="dim">GoogLeNet did not train: its loss stayed near chance and it labels every pixel as meadows or unlabelled, so its zeros are a failed run, not a result. In the error view, blue marks training pixels.</p>
+<p class="dim">All five use Xavier initialisation. One seed each, so differences of a few points between networks are within noise. GoogLeNet scored 0 in a first attempt with the default initialisation, which never left chance. In the error view, blue marks training pixels.</p>
 <p id="chosen2"></p>
 <p id="readout2" class="dim">&nbsp;</p>
 </div></div>
