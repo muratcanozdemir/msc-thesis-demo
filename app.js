@@ -82,6 +82,14 @@ function drawFilter() {
   for (const [id, a] of [["thick", thick], ["orig", pcs[c]], ["thin", thin]]) { const colour = grey(a, pcs[c]); paint(id, colour); paint("z" + id, colour, box); }
 }
 
+// share of each cover's pixels the map gets right; `skip` marks pixels left out
+function coverTable(id, a, skip) {
+  const total = Array(10).fill(0), hit = Array(10).fill(0);
+  for (let p = 0; p < N; p++) if (gt[p] && !skip?.[p]) { total[gt[p]]++; if (a[p] === gt[p]) hit[gt[p]]++; }
+  $(id).innerHTML = `<tr><th>Cover</th><th>${skip ? "Test pixels" : "Pixels"}</th><th>Right</th></tr>` +
+    NAMES.slice(1).map((n, i) => `<tr><td>${n}</td><td>${total[i + 1]}</td><td>${(100 * hit[i + 1] / total[i + 1]).toFixed(1)}%</td></tr>`).join("");
+}
+
 function drawMap() {
   const [m, t] = sel, info = DATA.maps[m][t], a = maps[m][t];
   paint("map", p => show === "gt" ? pal[gt[p]] : show === "map" ? pal[a[p]]
@@ -91,10 +99,7 @@ function drawMap() {
   $("chosen").innerHTML = `<b>${DATA.models[m]}, test ${t + 1}</b> · printed kappa ${info.paper.toFixed(4)} · kappa of the printed map ${info.fig.toFixed(4)}` + ` · overall accuracy ${(100 * info.oa).toFixed(1)}%` +
     (gap ? `<br><span class="dim">The figure and the table differ here. The map may come from another saved model.</span>` : "") +
     (info.twin.length ? `<br><span class="dim">This figure is pixel for pixel the same as ${info.twin.join(", ")}.</span>` : "");
-  const total = Array(10).fill(0), hit = Array(10).fill(0);
-  for (let p = 0; p < N; p++) if (gt[p]) { total[gt[p]]++; if (a[p] === gt[p]) hit[gt[p]]++; }
-  $("classes").innerHTML = "<tr><th>Cover</th><th>Pixels</th><th>Right</th></tr>" +
-    NAMES.slice(1).map((n, i) => `<tr><td>${n}</td><td>${total[i + 1]}</td><td>${(100 * hit[i + 1] / total[i + 1]).toFixed(1)}%</td></tr>`).join("");
+  coverTable("classes", a);
 }
 
 // the networks retrained for this demo: kappa and accuracy are counted on test pixels only
@@ -106,6 +111,7 @@ function drawRun() {
   $("chosen2").innerHTML = `<b>${RUNS.models[m]}, test ${t + 1}</b> · kappa ${info.kappa.toFixed(4)} · overall accuracy ${(100 * info.oa).toFixed(1)}% (test pixels)` +
     ` · kappa on all labelled pixels ${info.kappa_all.toFixed(4)} · ${info.minutes.toFixed(0)} min to train` +
     (info.classes < 4 ? `<br><span class="dim">This network never learned: it names only ${info.classes} of the nine covers.</span>` : "");
+  coverTable("classes2", a, trainMask);
 }
 
 function table2() {
@@ -127,6 +133,25 @@ function at(event, canvas) {
   return Math.min(h - 1, Math.max(0, Math.floor((event.clientY - r.top) / r.height * h))) * w + x;
 }
 
+// one section per tab; the address keeps the choice, so a tab can be linked to
+const tabs = [...document.querySelectorAll("[data-tab]")];
+function openTab(tab) {
+  for (const b of tabs) {
+    b.setAttribute("aria-selected", b === tab); b.tabIndex = b === tab ? 0 : -1;
+    $("panel-" + b.dataset.tab).hidden = b !== tab;
+  }
+}
+const fromAddress = () => openTab(tabs.find(b => "#" + b.dataset.tab === location.hash) || tabs[0]);
+tabs.forEach((b, i) => {
+  b.onclick = () => { openTab(b); history.replaceState(null, "", "#" + b.dataset.tab); };
+  b.onkeydown = e => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (step) { const next = tabs[(i + step + tabs.length) % tabs.length]; next.click(); next.focus(); }
+  };
+});
+addEventListener("hashchange", fromAddress);
+fromAddress();
+
 async function main() {
   const bytes = Uint8Array.from(atob(CUBE), c => c.charCodeAt(0));
   cube = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
@@ -141,7 +166,7 @@ async function main() {
   table(); table2(); drawScene(); drawPixel(); drawFilter(); drawMap(); drawRun();
   $("status").textContent = "";
 
-  $("scene").onclick = e => { pixel = at(e, $("scene")); drawScene(); drawPixel(); drawFilter(); };
+  for (const id of ["scene", "thick", "orig", "thin"]) $(id).onclick = e => { pixel = at(e, $(id)); drawScene(); drawPixel(); drawFilter(); };
   document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => { view = b.dataset.view; press("view", view); drawScene(); });
   document.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { show = b.dataset.show; press("show", show); drawMap(); });
   $("pc").onchange = $("attr").onchange = $("level").oninput = drawFilter;
