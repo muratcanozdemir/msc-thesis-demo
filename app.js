@@ -41,7 +41,7 @@ function drawScene() {
 function chart(id, groups, names, top) {
   const c = $(id), x = c.getContext("2d"), ink = getComputedStyle(document.body).color;
   const W = c.width, H = c.height, left = 34, gw = (W - left) / groups.length, y = v => H - 16 - v / top * (H - 24);
-  x.clearRect(0, 0, W, H); x.font = "11px system-ui"; x.fillStyle = ink; x.strokeStyle = ink;
+  x.clearRect(0, 0, W, H); x.font = '11px "IBM Plex Sans", system-ui'; x.fillStyle = ink; x.strokeStyle = ink;
   for (const v of [0, top / 2, top]) { x.fillText(Math.round(v), 2, y(v) + 4); x.globalAlpha = .15; x.fillRect(left, y(v), W, 1); x.globalAlpha = 1; }
   groups.forEach((g, i) => {
     const x0 = left + i * gw;
