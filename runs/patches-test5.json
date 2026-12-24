@@ -1,1 +1,1 @@
-{"model": "patches", "test": 5, "seed": 0, "iterations": 5000, "train_pixels": 3109, "kappa_test": 0.836858955498845, "oa_test": 0.8741775279199334, "kappa_all": 0.8512270559387475, "seconds": 127}
+{"model": "patches", "test": 5, "seed": 0, "iterations": 5000, "train_pixels": 3109, "kappa_test": 0.9223413448344898, "oa_test": 0.9420677137166914, "kappa_all": 0.9295471744451315, "seconds": 149}
