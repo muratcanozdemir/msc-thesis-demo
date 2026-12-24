@@ -23,6 +23,9 @@ canvas.scene{image-rendering:pixelated;cursor:crosshair;border:1px solid var(--l
 button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-input);padding:4px 10px;cursor:pointer}
 button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--card)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:18px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 14px;color:var(--dim);font-family:var(--font-display);font-weight:500}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
 .bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;align-items:center}
 input[type=range]{width:260px;accent-color:var(--accent)}
 .scroll{overflow-x:auto}
@@ -42,8 +45,14 @@ figure{margin:0}figcaption{font-size:13px;color:var(--dim)}
 <p id="status" class="dim">Loading the scene…</p>
 </header>
 <main>
-<section>
-<h2>1. What the network sees at one pixel</h2>
+<div class="tabs" role="tablist" aria-label="Parts of the demo">
+<button role="tab" id="tab-pixel" aria-controls="panel-pixel" data-tab="pixel" aria-selected="true">One pixel</button>
+<button role="tab" id="tab-filters" aria-controls="panel-filters" data-tab="filters" aria-selected="false" tabindex="-1">Attribute filters</button>
+<button role="tab" id="tab-thesis" aria-controls="panel-thesis" data-tab="thesis" aria-selected="false" tabindex="-1">2016 results</button>
+<button role="tab" id="tab-retrained" aria-controls="panel-retrained" data-tab="retrained" aria-selected="false" tabindex="-1">Retrained in 2026</button>
+</div>
+<section role="tabpanel" id="panel-pixel" aria-labelledby="tab-pixel">
+<h2>What the network sees at one pixel</h2>
 <p class="dim">Click the scene. Every curve and number here is computed in your browser from that pixel.</p>
 <div class="row">
 <figure><canvas id="scene" class="scene" width="340" height="610"></canvas>
@@ -56,9 +65,9 @@ figure{margin:0}figcaption{font-size:13px;color:var(--dim)}
 <p class="dim" id="vectors"></p>
 </div></div>
 </section>
-<section>
-<h2>2. Attribute filtering, live</h2>
-<p class="dim">Thinning removes bright connected regions that fail the test; thickening removes dark ones. Click the scene above to move the close-ups. Contrast is stretched for display only.</p>
+<section role="tabpanel" id="panel-filters" aria-labelledby="tab-filters" hidden>
+<h2>Attribute filtering, live</h2>
+<p class="dim">Thinning removes bright connected regions that fail the test; thickening removes dark ones. Click any of the three images to move the close-ups. Contrast is stretched for display only.</p>
 <div class="bar">
 <label>Component <select id="pc"></select></label>
 <label>Attribute <select id="attr"><option value="area">Area (pixels)</option><option value="moment">Moment of inertia</option></select></label>
@@ -76,8 +85,8 @@ figure{margin:0}figcaption{font-size:13px;color:var(--dim)}
 </div>
 <p class="dim">The 14 area thresholds are rebuilt from the five the thesis prints (770, 3076, 4615, 8461, 10769). The thesis does not list its moment thresholds, so 0.2, 0.3, 0.4 and 0.5 are stand-ins.</p>
 </section>
-<section>
-<h2>3. The 2016 results</h2>
+<section role="tabpanel" id="panel-thesis" aria-labelledby="tab-thesis" hidden>
+<h2>The 2016 results</h2>
 <p class="dim">The maps are the thesis figures themselves, decoded back into classes. Click a number to show its map. Hover the map to read a pixel. Kappa and accuracy for a map are counted over every labelled pixel, training pixels included.</p>
 <div class="row">
 <figure><canvas id="map" class="scene" width="340" height="610"></canvas>
@@ -89,12 +98,11 @@ figure{margin:0}figcaption{font-size:13px;color:var(--dim)}
 <p id="readout" class="dim">&nbsp;</p>
 <div class="scroll"><table id="classes"></table></div>
 </div></div>
-<p class="legend" id="legend"></p>
 <p class="dim">Training and test pixels come from the same fields and roofs, so 9 × 9 patches of the two overlap. Read the patch and profile scores as within-scene figures, not as what a new scene would give.</p>
 </section>
-<section>
-<h2>4. Retrained in 2026</h2>
-<p class="dim">The same five networks, trained again from scratch on the training pixels of Figure 3.2(c): 5000 steps, batch 64, one seed, no tuning beyond GoogLeNet's initialisation. Kappa and accuracy are counted on <b>test pixels only</b>, so they are not comparable with the kappa of the printed maps above, which counts training pixels too. The patch network is a stand-in, since the thesis does not name it.</p>
+<section role="tabpanel" id="panel-retrained" aria-labelledby="tab-retrained" hidden>
+<h2>Retrained in 2026</h2>
+<p class="dim">The same five networks, trained again from scratch on the training pixels of Figure 3.2(c): 5000 steps, batch 64, one seed, no tuning beyond GoogLeNet's initialisation. Kappa and accuracy are counted on <b>test pixels only</b>, so they are not comparable with the kappa of the maps on the 2016 results tab, which counts training pixels too. The patch network is a stand-in, since the thesis does not name it.</p>
 <div class="row">
 <figure><canvas id="map2" class="scene" width="340" height="610"></canvas>
 <div class="bar"><button data-show2="map" aria-pressed="true">Map</button><button data-show2="errors">Errors</button><button data-show2="gt">Ground truth</button></div></figure>
@@ -103,8 +111,10 @@ figure{margin:0}figcaption{font-size:13px;color:var(--dim)}
 <p class="dim">GoogLeNet uses Xavier initialisation; with the default initialisation it never left chance. In the error view, blue marks training pixels.</p>
 <p id="chosen2"></p>
 <p id="readout2" class="dim">&nbsp;</p>
+<div class="scroll"><table id="classes2"></table></div>
 </div></div>
 </section>
+<p class="legend" id="legend"></p>
 </main>
 <script src="/theme/v1/bar.js" defer></script>
 <script src="data.js"></script><script src="runs.js"></script><script src="cube.js"></script><script src="profiles.js"></script><script src="app.js"></script>
