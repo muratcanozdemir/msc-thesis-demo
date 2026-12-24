@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const { w, h, bands, pal } = DATA, N = w * h;
 const NAMES = ["unlabelled", "asphalt", "meadows", "gravel", "trees", "metal sheets", "bare soil", "bitumen", "bricks", "shadows"];
 const AREA = [770, 1538, 2307, 3076, 3846, 4615, 5384, 6153, 6923, 7692, 8461, 9230, 9999, 10769];
-const MOMENT = [0.2, 0.3, 0.4, 0.5];
+const MOMENT = [0.18, 0.2, 0.22, 0.25];
 const TESTS = ["spectrum", "9×9 patch, 4 PCs", "area profiles", "area + moment", "+ spectrum"];
 let cube, pcs, gt, train, rgb, trees, pixel = 300 * w + 170, view = "rgb", show = "map", sel = [2, 4], maps = [];
 let runMaps = [], trainMask, show2 = "map", sel2 = [2, 4];
@@ -140,6 +140,7 @@ function openTab(tab) {
     b.setAttribute("aria-selected", b === tab); b.tabIndex = b === tab ? 0 : -1;
     $("panel-" + b.dataset.tab).hidden = b !== tab;
   }
+  $("legend").hidden = tab.dataset.tab === "networks";   // no map there
 }
 const fromAddress = () => openTab(tabs.find(b => "#" + b.dataset.tab === location.hash) || tabs[0]);
 tabs.forEach((b, i) => {
@@ -151,6 +152,74 @@ tabs.forEach((b, i) => {
 });
 addEventListener("hashchange", fromAddress);
 fromAddress();
+
+// ---------------------------------------------------------------- the network diagrams, as train.py builds them
+const conv = (out, k, o = {}) => ({ kind: "conv", out, k, s: 1, p: 0, g: 1, ...o });
+const pool = (k, s, o = {}) => ({ kind: "pool", k, s, p: 0, ...o });
+const fc = (out, drop) => ({ kind: "fc", out, drop });
+// inception widths: 1×1; 1×1 then 3; 1×1 then 5; pool then 1×1
+const inc = (...widths) => ({ kind: "inception", widths });
+const gpool = { kind: "gpool" };
+const alexPool = pool(3, 2, { ceil: true }), modPool = pool(2, 1);
+const NETS = [
+  ["AlexNet", "The 2012 ImageNet network, turned from two dimensions into one.",
+    [conv(96, 11, { s: 4, lrn: true }), alexPool, conv(256, 5, { p: 2, g: 2, lrn: true }), alexPool, conv(384, 3, { p: 1, lrn: true }),
+      conv(384, 3, { p: 1, g: 2, lrn: true }), conv(256, 3, { p: 1, g: 2, lrn: true }), alexPool, fc(4096, .5), fc(4096, .5), fc(9)]],
+  ["GoogLeNet", "Deep and narrow: nine inception modules, each looking at several widths at once.",
+    [conv(64, 7, { s: 2, p: 3 }), pool(3, 2, { ceil: true, lrn: true }), conv(64, 1), conv(192, 3, { p: 1, lrn: true }), pool(3, 2, { ceil: true }),
+      inc(64, 96, 128, 16, 32, 32), inc(128, 128, 192, 32, 96, 64), pool(3, 2, { ceil: true }),
+      inc(192, 96, 208, 16, 48, 64), inc(160, 112, 224, 24, 64, 64), inc(128, 128, 256, 24, 64, 64), inc(112, 144, 288, 32, 64, 64),
+      inc(256, 160, 320, 32, 128, 128), pool(3, 2, { ceil: true }), inc(256, 160, 320, 32, 128, 128), inc(384, 192, 384, 48, 128, 128),
+      gpool, fc(9, .4)]],
+  ["modAlexNet", "The thesis's change to AlexNet: width 5 everywhere and pooling that barely shrinks, to keep neighbouring values apart.",
+    [conv(100, 5, { lrn: true }), modPool, conv(100, 5, { p: 2, g: 2, lrn: true }), modPool, conv(100, 5, { p: 1, lrn: true }),
+      conv(100, 5, { p: 1, g: 2, lrn: true }), conv(100, 5, { p: 1, g: 2, lrn: true }), modPool, fc(4096, .7), fc(4096, .7), fc(9)]],
+  ["ConfNet", "A lightweight cut of AlexNet: two convolutions and small fully connected layers.",
+    [conv(10, 5), pool(3, 3), conv(20, 5), pool(3, 2), fc(100, .6), fc(100, .6), fc(9)]],
+  ["patches", "A small two-dimensional network over a 9 × 9 neighbourhood. A stand-in: the thesis does not name its network.",
+    [conv(64, 3), conv(128, 3), fc(256, .5), fc(9)]],
+];
+const LENGTHS = [103, 324, 116, 148, 251], CHANNELS = [103, 4, 36, 36, 68];
+
+// output size and weight count of every layer, for an input of `channels` × `side` (squared if `flat`)
+function shapes(layers, channels, side, square) {
+  let c = channels, n = side, flat = 0;
+  return layers.map(l => {
+    let weights = 0;
+    const size = () => (l.ceil ? Math.ceil : Math.floor)((n + 2 * l.p - l.k) / l.s) + 1;
+    if (l.kind === "conv") { weights = (c / l.g * l.k ** (square ? 2 : 1) + 1) * l.out; n = size(); c = l.out; }
+    else if (l.kind === "pool") n = size();
+    else if (l.kind === "inception") {
+      const [a, r3, b3, r5, b5, p] = l.widths;
+      weights = (c + 1) * (a + r3 + r5 + p) + (3 * r3 + 1) * b3 + (5 * r5 + 1) * b5; c = a + b3 + b5 + p;
+    } else if (l.kind === "gpool") n = 1;
+    else { const into = flat || c * n ** (square ? 2 : 1); weights = (into + 1) * l.out; flat = l.out; }
+    return { ...l, weights, shape: flat ? `${flat}` : square ? `${c} × ${n} × ${n}` : `${c} × ${n}` };
+  });
+}
+
+function drawNets() {
+  const t = +$("input").value;
+  const box = (kind, title, detail, shape) => `<li><div class="box ${kind}"><b>${title}</b>${detail ? `<span>${detail}</span>` : ""}<span>${shape}</span></div></li>`;
+  $("nets").innerHTML = NETS.map(([name, idea, layers]) => {
+    const square = name === "patches", channels = square ? CHANNELS[t] : 1, side = square ? 9 : LENGTHS[t];
+    const out = shapes(layers, channels, side, square);
+    const boxes = out.map(l => {
+      const extra = [l.s > 1 && l.kind === "conv" ? `stride ${l.s}` : "", l.g > 1 ? "2 groups" : "", l.lrn ? "+ LRN" : "", l.drop ? `dropout ${l.drop}` : ""].filter(Boolean).join(", ");
+      const title = l.kind === "conv" ? (square ? `conv ${l.k}×${l.k}` : `conv ${l.k}`) : l.kind === "pool" ? `max pool ${l.k}/${l.s}`
+        : l.kind === "inception" ? "inception" : l.kind === "gpool" ? "average" : l.out === 9 ? "9 covers" : "fully connected";
+      return box(l.kind, title, extra, l.shape);
+    });
+    const weights = out.reduce((sum, l) => sum + l.weights, 0);
+    const inside = name !== "GoogLeNet" ? "" : `<p class="dim">Inside one inception module, four branches read the same input and their outputs are stacked:</p><div class="branches">` +
+      [["conv 1"], ["conv 1", "conv 3"], ["conv 1", "conv 5"], ["max pool 3/1", "conv 1"]].map(b => `<ul class="flow">${b.map(x => box(x.startsWith("conv") ? "conv" : "pool", x, "", "")).join("")}</ul>`).join("") + "</div>";
+    return `<div class="net"><h3>${name}</h3><p class="dim">${idea} ${weights.toLocaleString("en-GB")} weights for this input.</p>` +
+      `<ol class="flow">${box("input", "input", "", square ? `${channels} × 9 × 9` : `1 × ${side}`)}${boxes.join("")}</ol>${inside}</div>`;
+  }).join("");
+}
+$("input").innerHTML = ["spectrum", "9×9 patch, 4 PCs", "area profiles", "area + moment", "+ spectrum"].map((n, i) => `<option value="${i}">Test ${i + 1}: ${n}</option>`).join("");
+$("input").onchange = drawNets;
+drawNets();
 
 async function main() {
   const bytes = Uint8Array.from(atob(CUBE), c => c.charCodeAt(0));

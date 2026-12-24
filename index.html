@@ -26,6 +26,13 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:18px;border-bottom:1px solid var(--line)}
 .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:8px 14px;color:var(--dim);font-family:var(--font-display);font-weight:500}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.net{margin-top:18px}.net h3{margin:0;font:600 var(--text-md,1rem)/1.3 var(--font-display,system-ui)}
+.flow{display:flex;flex-wrap:wrap;gap:6px 0;align-items:stretch;margin:6px 0 0;padding:0;list-style:none}
+.flow li{display:flex;align-items:center}.flow li+li::before{content:"→";color:var(--dim);padding:0 4px}
+.box{display:flex;flex-direction:column;justify-content:center;align-self:stretch;border:1px solid var(--line);border-top:4px solid var(--line);border-radius:var(--radius-input,6px);padding:4px 8px;font-size:12px;line-height:1.35;text-align:center}
+.box b{font-size:13px}.box span{color:var(--dim);font-variant-numeric:tabular-nums}
+.box.conv{border-top-color:var(--accent)}.box.inception{border-top-color:var(--accent);border-style:double;border-width:4px 3px 3px}.box.fc{border-top-color:var(--ink)}
+.branches{display:grid;gap:6px;margin:6px 0;justify-content:start}
 .bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;align-items:center}
 input[type=range]{width:260px;accent-color:var(--accent)}
 .scroll{overflow-x:auto}
@@ -50,6 +57,7 @@ figure{margin:0}figcaption{font-size:13px;color:var(--dim)}
 <button role="tab" id="tab-filters" aria-controls="panel-filters" data-tab="filters" aria-selected="false" tabindex="-1">Attribute filters</button>
 <button role="tab" id="tab-thesis" aria-controls="panel-thesis" data-tab="thesis" aria-selected="false" tabindex="-1">2016 results</button>
 <button role="tab" id="tab-retrained" aria-controls="panel-retrained" data-tab="retrained" aria-selected="false" tabindex="-1">Retrained in 2026</button>
+<button role="tab" id="tab-networks" aria-controls="panel-networks" data-tab="networks" aria-selected="false" tabindex="-1">Networks</button>
 </div>
 <section role="tabpanel" id="panel-pixel" aria-labelledby="tab-pixel">
 <h2>What the network sees at one pixel</h2>
@@ -83,7 +91,7 @@ figure{margin:0}figcaption{font-size:13px;color:var(--dim)}
 <figure><canvas id="zorig" class="zoom" width="50" height="50"></canvas><figcaption>Original, close-up</figcaption></figure>
 <figure><canvas id="zthin" class="zoom" width="50" height="50"></canvas><figcaption>Thinning, close-up</figcaption></figure>
 </div>
-<p class="dim">The 14 area thresholds are rebuilt from the five the thesis prints (770, 3076, 4615, 8461, 10769). The thesis does not list its moment thresholds, so 0.2, 0.3, 0.4 and 0.5 are stand-ins.</p>
+<p class="dim">The 14 area thresholds are rebuilt from the five the thesis prints (770, 3076, 4615, 8461, 10769). The thesis does not list its moment thresholds, so 0.18, 0.2, 0.22 and 0.25 are stand-ins.</p>
 </section>
 <section role="tabpanel" id="panel-thesis" aria-labelledby="tab-thesis" hidden>
 <h2>The 2016 results</h2>
@@ -102,7 +110,7 @@ figure{margin:0}figcaption{font-size:13px;color:var(--dim)}
 </section>
 <section role="tabpanel" id="panel-retrained" aria-labelledby="tab-retrained" hidden>
 <h2>Retrained in 2026</h2>
-<p class="dim">The same five networks, trained again from scratch on the training pixels of Figure 3.2(c): 5000 steps, batch 64, one seed, no tuning beyond GoogLeNet's initialisation. Kappa and accuracy are counted on <b>test pixels only</b>, so they are not comparable with the kappa of the maps on the 2016 results tab, which counts training pixels too. The patch network is a stand-in, since the thesis does not name it.</p>
+<p class="dim">The same five networks, trained again from scratch on the training pixels of Figure 3.2(c): 5000 steps, batch 64, one seed, no tuning beyond GoogLeNet's initialisation and the moment thresholds. Kappa and accuracy are counted on <b>test pixels only</b>, so they are not comparable with the kappa of the maps on the 2016 results tab, which counts training pixels too. The patch network is a stand-in, since the thesis does not name it.</p>
 <div class="row">
 <figure><canvas id="map2" class="scene" width="340" height="610"></canvas>
 <div class="bar"><button data-show2="map" aria-pressed="true">Map</button><button data-show2="errors">Errors</button><button data-show2="gt">Ground truth</button></div></figure>
@@ -113,6 +121,12 @@ figure{margin:0}figcaption{font-size:13px;color:var(--dim)}
 <p id="readout2" class="dim">&nbsp;</p>
 <div class="scroll"><table id="classes2"></table></div>
 </div></div>
+</section>
+<section role="tabpanel" id="panel-networks" aria-labelledby="tab-networks" hidden>
+<h2>The five networks</h2>
+<p class="dim">The layers as retrained in 2026. The first four read a pixel's values as a one-dimensional signal; the patch network reads a 9 × 9 neighbourhood. Sizes are channels × length (or channels × side × side) after each layer. Every convolution and inner fully connected layer is followed by ReLU; LRN is local response normalisation.</p>
+<div class="bar"><label>Input <select id="input"></select></label></div>
+<div id="nets"></div>
 </section>
 <p class="legend" id="legend"></p>
 </main>

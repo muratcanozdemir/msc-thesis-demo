@@ -1,1 +1,1 @@
-{"model": "AlexNet", "test": 4, "seed": 0, "iterations": 5000, "train_pixels": 3109, "kappa_test": 0.876764234709636, "oa_test": 0.907353719716641, "kappa_all": 0.8880648222578559, "seconds": 1273}
+{"model": "AlexNet", "test": 4, "seed": 0, "iterations": 5000, "train_pixels": 3109, "kappa_test": 0.8904626708221077, "oa_test": 0.9172864093579045, "kappa_all": 0.9004400074206456, "seconds": 1617}
