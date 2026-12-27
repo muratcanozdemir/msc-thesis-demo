@@ -44,13 +44,20 @@ def features():
     pcs = c @ vec
     pcs = np.stack([np.round(255 * (x - x.min()) / np.ptp(x)).astype(np.uint8) for x in pcs.T])
     (HERE / "features/pcs.bin").write_bytes(pcs.tobytes())
-    subprocess.run(["node", str(HERE / "features.js")], check=True)
-    p = np.fromfile(HERE / "features/profiles.bin", np.uint8).reshape(148, H, W).astype(np.float32)
-    return pcs.reshape(4, H, W).astype(np.float32), p[:116], p[116:]
+
+    def profiles(**env):
+        subprocess.run(["node", str(HERE / "features.js")], check=True, env={**os.environ, **env})
+        return np.fromfile(HERE / "features/profiles.bin", np.uint8).reshape(148, H, W).astype(np.float32)
+
+    # Moment profiles of the patch row: subtractive rule and thresholds 0.2 to 0.5, as in the authors' 2016 letter,
+    # which comes much closer to Table 4.3. Made first, so that the default profiles are the ones left on disk.
+    patch = profiles(RULE="subtractive", MOMENT="[0.2, 0.3, 0.4, 0.5]")[116:]
+    p = profiles()
+    return pcs.reshape(4, H, W).astype(np.float32), p[:116], p[116:], patch
 
 
 train = training_mask()
-pcs, area, moment = features()
+pcs, area, moment, patch_moment = features()
 labelled = np.argwhere(gt > 0)
 train_at = np.argwhere(train)
 test = ~train[tuple(labelled.T)]
@@ -80,8 +87,8 @@ def vectors(test_number):
 def patches(test_number):
     original = list(range(14, 116, 29))
     some_area = [c * 29 + 14 + s * k for c in range(4) for s in (-1, 1) for k in (1, 4, 8, 12)] + original  # 36
-    stack = {1: spectra, 2: pcs, 3: area[some_area], 4: np.concatenate([moment, area[original]]),
-             5: np.concatenate([area[some_area], moment])}[test_number]
+    stack = {1: spectra, 2: pcs, 3: area[some_area], 4: np.concatenate([patch_moment, area[original]]),
+             5: np.concatenate([area[some_area], patch_moment])}[test_number]
     image = torch.from_numpy(padded(scaled(stack)).copy())
     offset = torch.arange(9)
     return lambda at: (lambda at: image[:, at[:, 0, None, None] + offset[None, :, None], at[:, 1, None, None] + offset[None, None, :]].permute(1, 0, 2, 3))(torch.as_tensor(at))

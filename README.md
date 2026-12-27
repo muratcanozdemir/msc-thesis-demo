@@ -4,7 +4,7 @@ Companion to the MSc thesis *Deeply learned attribute profiles for hyperspectral
 
 ## Retrained networks
 
-`train.py` trains the five networks again from scratch on the training pixels of Figure 3.2(c): 5000 steps, batch 64, seed 0, no tuning beyond GoogLeNet's initialisation and the moment thresholds. Predictions and scores of the 25 runs are in `runs/`; `runs.js` is built from them by `build_runs.py`. Kappa below is on test pixels only.
+`train.py` trains the five networks again from scratch on the training pixels of Figure 3.2(c): 5000 steps, batch 64, seed 0, no tuning beyond GoogLeNet's initialisation and the moment settings. Predictions and scores of the 25 runs are in `runs/`; `runs.js` is built from them by `build_runs.py`. Kappa below is on test pixels only.
 
 | Classifier | Test 1 | Test 2 | Test 3 | Test 4 | Test 5 | Mean |
 |---|---|---|---|---|---|---|
@@ -12,9 +12,9 @@ Companion to the MSc thesis *Deeply learned attribute profiles for hyperspectral
 | GoogLeNet | 0.6713 | 0.7458 | 0.8031 | 0.9137 | 0.8964 | 0.8061 |
 | modAlexNet | 0.7278 | 0.7869 | 0.9419 | 0.9536 | 0.9362 | 0.8693 |
 | ConfNet | 0.7166 | 0.7820 | 0.9539 | 0.9352 | 0.9369 | 0.8649 |
-| patches | 0.8652 | 0.7922 | 0.9298 | 0.7899 | 0.9223 | 0.8599 |
+| patches | 0.8652 | 0.7922 | 0.9298 | 0.9415 | 0.9318 | 0.8921 |
 
-GoogLeNet uses Xavier initialisation. With PyTorch's default it never trained: its loss stayed near chance (about 2.15 for nine classes) and every pixel was labelled meadows. The patch network is a stand-in, since the thesis does not name it.
+GoogLeNet uses Xavier initialisation. With PyTorch's default it never trained: its loss stayed near chance (about 2.15 for nine classes) and every pixel was labelled meadows. The patch network is a stand-in, since the thesis does not name it. In patch tests 4 and 5 the moment profiles use the subtractive rule and thresholds 0.2 to 0.5, as in the authors' 2016 letter: counted over all labelled pixels, as the thesis maps are, that gives 0.9471 and 0.9382 (Table 4.3: 0.9758 and 0.9694), against 0.8094 and 0.9295 with the settings used everywhere else.
 
 ## Rebuilding
 

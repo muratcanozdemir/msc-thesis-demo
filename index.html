@@ -110,7 +110,7 @@ figure{margin:0}figcaption{font-size:13px;color:var(--dim)}
 </section>
 <section role="tabpanel" id="panel-retrained" aria-labelledby="tab-retrained" hidden>
 <h2>Retrained in 2026</h2>
-<p class="dim">The same five networks, trained again from scratch on the training pixels of Figure 3.2(c): 5000 steps, batch 64, one seed, no tuning beyond GoogLeNet's initialisation and the moment thresholds. Kappa and accuracy are counted on <b>test pixels only</b>, so they are not comparable with the kappa of the maps on the 2016 results tab, which counts training pixels too. The patch network is a stand-in, since the thesis does not name it.</p>
+<p class="dim">The same five networks, trained again from scratch on the training pixels of Figure 3.2(c): 5000 steps, batch 64, one seed, no tuning beyond GoogLeNet's initialisation and the moment settings. Kappa and accuracy are counted on <b>test pixels only</b>, so they are not comparable with the kappa of the maps on the 2016 results tab, which counts training pixels too. The patch network is a stand-in, since the thesis does not name it. Its tests 4 and 5 filter moments with the subtractive rule and thresholds 0.2 to 0.5, which comes closer to the 2016 numbers; every other run, and the live filters, use the direct rule and 0.18 to 0.25.</p>
 <div class="row">
 <figure><canvas id="map2" class="scene" width="340" height="610"></canvas>
 <div class="bar"><button data-show2="map" aria-pressed="true">Map</button><button data-show2="errors">Errors</button><button data-show2="gt">Ground truth</button></div></figure>
